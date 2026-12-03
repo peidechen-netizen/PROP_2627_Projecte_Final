@@ -26,6 +26,7 @@ public class MyPlayer implements IPlayer, IAuto {
     private final String name;
     /** Es posa a cert des d'un altre fil quan s'acaba el temps: per això és volatile. */
     private volatile boolean timeoutReached;
+    public static final int INFINIT = 1_000_000_000;
 
     public MyPlayer() {
         this("MyPlayer");
@@ -41,9 +42,131 @@ public class MyPlayer implements IPlayer, IAuto {
         // TODO: aprofundiment iteratiu: per a depth = 1, 2, 3... cerca alfa-beta completa;
         //       guardeu la millor jugada de la darrera iteració COMPLETADA i atureu-vos quan timeoutReached.
         // Mentrestant, una jugada a l'atzar (la primera de la llista seria un "corredor" que no representa res).
+        /*
         List<Move> moves = s.getMoves();
         Move best = moves.get(RANDOM.nextInt(moves.size()));
+        return new PlayerMove(best, 0, 0, SearchType.MINIMAX_IDS);*/
+        List<Move> moves = s.getMoves();
+
+        Move best = null;
+
+        if(!moves.isEmpty()){
+            best = moves.get(RANDOM.nextInt(moves.size()));
+            int depth = 1;
+            while (!timeoutReached) {
+
+              Move currentBest = arrelMinimax(s, depth);
+              if (!timeoutReached && currentBest != null) {
+                  best = currentBest;
+                  depth++;
+              } else {
+                  timeoutReached = true;
+              }
+          }
+        }
+        
         return new PlayerMove(best, 0, 0, SearchType.MINIMAX_IDS);
+    }
+    private Move arrelMinimax(GameStatus s, int depth) {
+        int maxValor = -INFINIT;
+        int alfa = -INFINIT;
+
+        Move millor = null;
+
+        List<Move> moves = s.getMoves();
+
+        for (Move move : moves) {
+            if (!timeoutReached) {
+                
+                GameStatus fill = new GameStatus(s);
+                fill.movePiece(move);
+                
+                int valor = min(fill, depth - 1, alfa, INFINIT);
+                
+                if (!timeoutReached) {
+                    if (valor > maxValor || millor == null) {
+                        maxValor = valor;
+                        millor = move;
+                    }
+                    alfa = Math.max(alfa, valor);
+                }
+            }
+        }
+
+        return millor;
+    }
+
+     private int valorTerminal(GameStatus s){
+        int res=0;
+        if (s.getWinner() == s.getCurrentPlayer().opposite()) {
+            res = -INFINIT;
+        }
+        else if (s.getWinner() == null) {
+            res = 0;
+        }
+        else {
+            res = INFINIT;
+        }
+        return res;
+    }
+    private int max(GameStatus s, int depth, int alfa, int beta) {
+        int res = 0;
+        if (timeoutReached) {
+            res = 0;
+        }
+        else if (s.isGameOver()) {
+            res=valorTerminal(s);
+        }
+        else if (depth == 0) {
+            res = (int) evaluate(s, s.getCurrentPlayer());
+        }
+        else {
+            List<Move> moves = s.getMoves();
+            res = -INFINIT;
+            for (Move move : moves) {
+                if (!timeoutReached && alfa < beta) {
+                    GameStatus fill = new GameStatus(s);
+                    fill.movePiece(move);
+                    int valor = min(fill, depth - 1, alfa, beta);
+                    if (!timeoutReached) {
+                        res = Math.max(res, valor);
+                        alfa = Math.max(alfa, valor);
+                    }
+                }
+            }
+        }
+
+        return res;
+    }
+    
+    private int min(GameStatus s, int depth, int alfa, int beta) {
+        int res = 0;
+        if (timeoutReached) {
+            res = 0;
+        }
+        else if (s.isGameOver()) {
+            res=valorTerminal(s);
+        }
+        else if (depth == 0) {
+            res = (int) evaluate(s, s.getCurrentPlayer().opposite());
+        }
+        else {
+            List<Move> moves = s.getMoves();
+            res = INFINIT;
+            for (Move move : moves) {
+                if (!timeoutReached && alfa < beta) {
+                    GameStatus fill = new GameStatus(s);
+                    fill.movePiece(move);
+                    int valor = max(fill, depth - 1, alfa, beta);
+                    if (!timeoutReached) {
+                        res = Math.min(res, valor);
+                        alfa = Math.min(alfa, valor);
+                    }
+                }
+            }
+        }
+
+        return res;
     }
 
     @Override
