@@ -27,7 +27,8 @@ public class MyPlayer implements IPlayer, IAuto {
     /** Es posa a cert des d'un altre fil quan s'acaba el temps: per això és volatile. */
     private volatile boolean timeoutReached;
     public static final int INFINIT = 1_000_000_000;
-
+    private long nodesExplorats;
+    private PlayerType playerME;  
     public MyPlayer() {
         this("MyPlayer");
     }
@@ -47,9 +48,10 @@ public class MyPlayer implements IPlayer, IAuto {
         Move best = moves.get(RANDOM.nextInt(moves.size()));
         return new PlayerMove(best, 0, 0, SearchType.MINIMAX_IDS);*/
         List<Move> moves = s.getMoves();
-
+        int fullDepth = 0;
         Move best = null;
-
+        nodesExplorats=0;
+        playerME=s.getCurrentPlayer();
         if(!moves.isEmpty()){
             best = moves.get(RANDOM.nextInt(moves.size()));
             int depth = 1;
@@ -58,6 +60,7 @@ public class MyPlayer implements IPlayer, IAuto {
               Move currentBest = arrelMinimax(s, depth);
               if (!timeoutReached && currentBest != null) {
                   best = currentBest;
+                  fullDepth=depth;
                   depth++;
               } else {
                   timeoutReached = true;
@@ -65,7 +68,7 @@ public class MyPlayer implements IPlayer, IAuto {
           }
         }
         
-        return new PlayerMove(best, 0, 0, SearchType.MINIMAX_IDS);
+        return new PlayerMove(best, nodesExplorats, fullDepth, SearchType.MINIMAX_IDS);
     }
     private Move arrelMinimax(GameStatus s, int depth) {
         int maxValor = -INFINIT;
@@ -97,20 +100,21 @@ public class MyPlayer implements IPlayer, IAuto {
     }
 
      private int valorTerminal(GameStatus s){
-        int res=0;
-        if (s.getWinner() == s.getCurrentPlayer().opposite()) {
+        int res;
+        if (s.getWinner() == playerME.opposite()) {
             res = -INFINIT;
         }
-        else if (s.getWinner() == null) {
-            res = 0;
+        else if (s.getWinner() == playerME) {
+            res = INFINIT;
         }
         else {
-            res = INFINIT;
+            res = 0;
         }
         return res;
     }
     private int max(GameStatus s, int depth, int alfa, int beta) {
-        int res = 0;
+        nodesExplorats++;
+        int res;
         if (timeoutReached) {
             res = 0;
         }
@@ -118,7 +122,7 @@ public class MyPlayer implements IPlayer, IAuto {
             res=valorTerminal(s);
         }
         else if (depth == 0) {
-            res = (int) evaluate(s, s.getCurrentPlayer());
+            res = (int) evaluate(s, playerME);
         }
         else {
             List<Move> moves = s.getMoves();
@@ -140,7 +144,8 @@ public class MyPlayer implements IPlayer, IAuto {
     }
     
     private int min(GameStatus s, int depth, int alfa, int beta) {
-        int res = 0;
+        nodesExplorats++;
+        int res;
         if (timeoutReached) {
             res = 0;
         }
@@ -148,7 +153,7 @@ public class MyPlayer implements IPlayer, IAuto {
             res=valorTerminal(s);
         }
         else if (depth == 0) {
-            res = (int) evaluate(s, s.getCurrentPlayer().opposite());
+            res = (int) evaluate(s, playerME);
         }
         else {
             List<Move> moves = s.getMoves();
@@ -160,7 +165,7 @@ public class MyPlayer implements IPlayer, IAuto {
                     int valor = max(fill, depth - 1, alfa, beta);
                     if (!timeoutReached) {
                         res = Math.min(res, valor);
-                        alfa = Math.min(alfa, valor);
+                        beta = Math.min(beta, valor);
                     }
                 }
             }
