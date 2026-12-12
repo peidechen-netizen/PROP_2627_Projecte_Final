@@ -7,6 +7,7 @@ import edu.upc.epsevg.prop.bombardment.Move;
 import edu.upc.epsevg.prop.bombardment.PlayerMove;
 import edu.upc.epsevg.prop.bombardment.PlayerType;
 import edu.upc.epsevg.prop.bombardment.SearchType;
+import java.awt.Point;
 import java.util.List;
 
 /**
@@ -187,6 +188,32 @@ public class MyPlayer implements IPlayer, IAuto {
     /** Heurística des del punt de vista de {@code p}. */
     private double evaluate(GameStatus s, PlayerType p) {
         // TODO: la vostra heurística. Exemple trivial: diferència de pedres.
-        return s.getStoneCount(p) - s.getStoneCount(p.opposite());
+       // return s.getStoneCount(p) - s.getStoneCount(p.opposite());
+        PlayerType r = p.opposite();
+        double valor = 0;
+
+        valor += 100 * (s.getStoneCount(p) - s.getStoneCount(r));
+
+        List<Point> player = s.getStones(p);
+        int goal = s.getGoalRow(p);
+
+        for (int i = 0; i < player.size(); ++i) {
+            Point pos = player.get(i);
+
+            int avance = Math.abs(goal - pos.y);
+            valor += 25 * (s.getSize() - 1 - avance);
+        }
+
+        List<Point> rival = s.getStones(r);
+        int metaRival = s.getGoalRow(r);
+
+        for (int i = 0; i < rival.size(); ++i) {
+            Point pos = rival.get(i);
+
+            int avance = Math.abs(metaRival - pos.y);
+            valor -= 25 * (s.getSize() - 1 - avance);
+        }
+
+        return valor;
     }
 }
