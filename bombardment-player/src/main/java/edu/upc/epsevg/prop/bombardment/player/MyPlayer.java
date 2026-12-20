@@ -8,6 +8,7 @@ import edu.upc.epsevg.prop.bombardment.PlayerMove;
 import edu.upc.epsevg.prop.bombardment.PlayerType;
 import edu.upc.epsevg.prop.bombardment.SearchType;
 import java.awt.Point;
+import java.util.ArrayList;
 import java.util.List;
 
 /**
@@ -29,7 +30,9 @@ public class MyPlayer implements IPlayer, IAuto {
     private volatile boolean timeoutReached;
     public static final int INFINIT = 1_000_000_000;
     private long nodesExplorats;
-    private PlayerType playerME;  
+    private PlayerType playerME; 
+    
+    
     public MyPlayer() {
         this("MyPlayer");
     }
@@ -64,7 +67,7 @@ public class MyPlayer implements IPlayer, IAuto {
                   fullDepth=depth;
                   depth++;
               } else {
-                  timeoutReached = true;
+                 timeoutReached = true;
               }
           }
         }
@@ -77,7 +80,7 @@ public class MyPlayer implements IPlayer, IAuto {
 
         Move millor = null;
 
-        List<Move> moves = s.getMoves();
+        List<Move> moves = sortMove(s, s.getMoves(), true);
 
         for (Move move : moves) {
             if (!timeoutReached) {
@@ -126,7 +129,7 @@ public class MyPlayer implements IPlayer, IAuto {
             res = (int) evaluate(s, playerME);
         }
         else {
-            List<Move> moves = s.getMoves();
+           List<Move> moves = sortMove(s, s.getMoves(), true);
             res = -INFINIT;
             for (Move move : moves) {
                 if (!timeoutReached && alfa < beta) {
@@ -157,7 +160,7 @@ public class MyPlayer implements IPlayer, IAuto {
             res = (int) evaluate(s, playerME);
         }
         else {
-            List<Move> moves = s.getMoves();
+            List<Move> moves = sortMove(s, s.getMoves(), false);
             res = INFINIT;
             for (Move move : moves) {
                 if (!timeoutReached && alfa < beta) {
@@ -185,35 +188,128 @@ public class MyPlayer implements IPlayer, IAuto {
         return name;
     }
 
-    /** Heurística des del punt de vista de {@code p}. */
     private double evaluate(GameStatus s, PlayerType p) {
-        // TODO: la vostra heurística. Exemple trivial: diferència de pedres.
-       // return s.getStoneCount(p) - s.getStoneCount(p.opposite());
+
         PlayerType r = p.opposite();
-        double valor = 0;
+        double score = 0;
+        int size = s.getSize();
+        int bestBoomPlayer = 0;
+        int bestBoomRival = 0;
+        int steapPlayer = 0;
+        int steapRival = 0;
 
-        valor += 100 * (s.getStoneCount(p) - s.getStoneCount(r));
+        for (int y = 0; y < size; y++) {
+            for (int x = 0; x < size; x++) {
+                int stone = s.getPos(x, y);
 
-        List<Point> player = s.getStones(p);
-        int goal = s.getGoalRow(p);
+                if (stone == 0) {
+                    continue;
+                }
 
-        for (int i = 0; i < player.size(); ++i) {
-            Point pos = player.get(i);
+                 PlayerType owner;
 
-            int avance = Math.abs(goal - pos.y);
-            valor += 25 * (s.getSize() - 1 - avance);
+                if (stone == p.getColor()) {
+                    owner = p;
+                } else {
+                    owner = r;
+                }
+
+                int sign;
+
+                if (owner == p) {
+                    sign = 1;
+                } else {
+                    sign = -1;
+                }
+
+                int distance = Math.abs(s.getGoalRow(owner) - y);
+                int progress = size - 1 - distance;
+
+                double posValue = 260 + progress * 35 + 220 / (distance + 1);
+                score += sign * posValue;
+
+                double boom = BoomArea(s, x, y, owner);
+                double boomTurn;
+
+                if (s.getCurrentPlayer() == owner.opposite()) {
+                    boomTurn = 95;
+                } else {
+                    boomTurn = 45;
+                }
+                score -= sign * boom * boomTurn;
+
+                int blast = s.explosionBalance(x, y);
+                if (owner == p) {
+                    bestBoomPlayer = Math.max(bestBoomPlayer, blast);
+                    steapPlayer += countSteps(s, x, y, owner);
+                } else {
+                    bestBoomRival = Math.max(bestBoomRival, blast);
+                    steapRival += countSteps(s, x, y, owner);
+                }
+            }
         }
 
-        List<Point> rival = s.getStones(r);
-        int metaRival = s.getGoalRow(r);
+        score += bestBoomPlayer * 30;
+        score -= bestBoomRival * 30;
+        score += (steapPlayer - steapRival) * 8;
 
-        for (int i = 0; i < rival.size(); ++i) {
-            Point pos = rival.get(i);
+        return score;
+    }
 
-            int avance = Math.abs(metaRival - pos.y);
-            valor -= 25 * (s.getSize() - 1 - avance);
+    private int BoomArea(GameStatus s, int x, int y, PlayerType p) {
+        int boom = 0;
+
+        for (int yy = Math.max(0, y - 1); yy <= Math.min(s.getSize() - 1, y + 1); yy++) {
+            for (int xx = Math.max(0, x - 1); xx <= Math.min(s.getSize() - 1, x + 1); xx++) {
+                if (s.getPos(xx, yy) == p.opposite().getColor()) {
+                    boom++;
+                }
+            }
         }
 
-        return valor;
+        return boom;
+    }
+
+    private int countSteps(GameStatus s, int x, int y, PlayerType p) {
+        int count = 0;
+        int ty= y + p.forward();
+
+        if (ty >= 0 && ty < s.getSize()) {
+            for (int dx = -1; dx <= 1; dx++) {
+                int tx = x + dx;
+
+                if (tx >= 0 && tx < s.getSize() && s.getPos(tx, ty) == 0) {
+                    count++;
+                }
+            }
+        }
+
+        return count;
+    }
+
+    private List<Move> sortMove(GameStatus s, List<Move> moves, boolean esMax) {
+        List<Move> orden = new ArrayList<>(moves);
+
+        final java.util.Map<Move, Double> valores = new java.util.HashMap<>();
+
+        for (Move m : orden) {
+            GameStatus hijo = new GameStatus(s);
+            hijo.movePiece(m);
+
+            valores.put(m, evaluate(hijo, playerME));
+        }
+
+        orden.sort((m1, m2) -> {
+            double v1 = valores.get(m1);
+            double v2 = valores.get(m2);
+
+            if (esMax) {
+                return Double.compare(v2, v1); 
+            } else {
+                return Double.compare(v1, v2);
+            }
+        });
+
+        return orden;
     }
 }

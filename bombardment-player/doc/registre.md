@@ -28,3 +28,17 @@ que acabi el temporitzador (200ms). Pero per els altres aspectes el minimax no h
 - **Conclusió:** sembla que amb la implementacio de les rutes a la heuristica te una mica de efecte favorable als resultat, com podem veure la diferencuia entre la 
 heuristica sense rutes, el cual es molt semblant a la heuristica simple (per defecte), i la heuristica amb rutes tots 3 tenen millor rendiment que el de sense rutes.
 
+## 2026-12-20 · tag `v1.2. Millora de la Heuristica`
+
+- **Què s'ha fet:** Implementacio de Zobrist Hashing v1.1 (sin tabla de dispercion) i ordenacio de la llista de moviments per la poda, 
+millora de la huristica, implementata la amnaza del radide la explocio, major penalizacio per les amenazas inmediata, 
+implementacio de la evaluacion de movimient disponibles i puntuacio adicional si esta mes aprop de la meta
+- **Proves:** challenge profe1 vs MyPlayer, 20 partides, obertures 10 obertures, prova-10-8x8.txt, 200 ms/jugada. (X2)
+- **Resultat:** 40% ±11,2 · profunditat mitjana 114.68 vs 5.06 · incidències: versio 260.  
+    15.0% ± 8.2  · profunditat mitjana 131 vs 4.98 · incidències: versio 100.  
+- **Fitxers:** `(260, 35, 220, 95, 45, 30, 30, 8)-20261220-223905.html`, `260, 35, 220, 95, 45, 30, 30, 8)-20261220-223905.csv`,
+`(100, 30, 200, 50, 25, 100, 100, 5)-20261220-222839.html` i `(100, 30, 200, 50, 25, 100, 100, 5)-20261220-222839.csv`
+- **Conclusió:** En aquesta versio hem implemtat zobrist hash pero sense la tabla de dispercio asi que no lo hem provat, pero hem implemntat una 
+funcio que fa la ordenacio de la de la llista de moviments tot i que aumenta el temps de l'execucio pero ha aumentat el % de la poda 
+(com no podem veura la profundidtat, no sabem amb claretat si es una millora o un lastre). La millora de la Heuristica si que ha proporcionat una millora notable amb 
+  40% ±11,2 pero encara no hem trobat uns parametes que trobi el millor resultat, el millor resultat que tenim fins ara es el de 260. 
